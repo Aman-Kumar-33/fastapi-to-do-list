@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FastAPI To-Do List</title>
+    <style>
+      :root {
+        --bg-color: #0b0f19;
+        --card-bg: #151b2b;
+        --text-main: #e2e8f0;
+        --text-muted: #64748b;
+        --neon-accent: #00ffcc;
+        --neon-glow: rgba(0, 255, 204, 0.4);
+        --danger: #ff0055;
+        --danger-glow: rgba(255, 0, 85, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        background: var(--card-bg);
+        width: 100%;
+        max-width: 500px;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow:
+          0 8px 32px rgba(0, 0, 0, 0.5),
+          0 0 10px rgba(0, 255, 204, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      h1 {
+        text-align: center;
+        margin-bottom: 25px;
+        font-size: 2rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        background: linear-gradient(90deg, #fff, var(--neon-accent));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      .input-group {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 30px;
+      }
+
+      input[type="text"] {
+        flex-grow: 1;
+        padding: 12px 16px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: var(--text-main);
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        outline: none;
+      }
+
+      input[type="text"]:focus {
+        border-color: var(--neon-accent);
+        box-shadow: 0 0 15px var(--neon-glow);
+        background: rgba(255, 255, 255, 0.07);
+      }
+
+      button {
+        padding: 12px 20px;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .add-btn {
+        background-color: var(--neon-accent);
+        color: #000;
+        box-shadow: 0 0 10px var(--neon-glow);
+      }
+
+      .add-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0 20px var(--neon-glow);
+        background-color: #1affd1;
+      }
+
+      .add-btn:active {
+        transform: translateY(0);
+      }
+
+      ul {
+        list-style-type: none;
+      }
+
+      li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        margin-bottom: 10px;
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        opacity: 0;
+        transform: translateX(-20px);
+      }
+
+      li:hover {
+        background: rgba(255, 255, 255, 0.05);
+        transform: translateX(5px);
+        border-color: rgba(0, 255, 204, 0.2);
+      }
+
+      .todo-content {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        cursor: pointer;
+        flex-grow: 1;
+        user-select: none;
+      }
+
+      .custom-checkbox {
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--text-muted);
+        border-radius: 4px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: all 0.2s ease;
+      }
+
+      .todo-text {
+        font-size: 1.05rem;
+        transition: all 0.3s ease;
+      }
+
+      /* Completed State Styling */
+      .completed .custom-checkbox {
+        background-color: var(--neon-accent);
+        border-color: var(--neon-accent);
+        box-shadow: 0 0 8px var(--neon-glow);
+      }
+
+      .completed .custom-checkbox::after {
+        content: "✓";
+        color: #000;
+        font-size: 14px;
+        font-weight: bold;
+      }
+
+      .completed .todo-text {
+        text-decoration: line-through;
+        color: var(--text-muted);
+        opacity: 0.7;
+      }
+
+      .delete-btn {
+        background-color: transparent;
+        color: var(--text-muted);
+        padding: 8px 12px;
+        font-size: 0.9rem;
+      }
+
+      .delete-btn:hover {
+        background-color: var(--danger);
+        color: white;
+        box-shadow: 0 0 15px var(--danger-glow);
+        transform: scale(1.05);
+      }
+
+      /* Animation for new items */
+      @keyframes slideIn {
+        to {
+          opacity: 1;
+          transform: translateX(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>To-Do List</h1>
+
+      <div class="input-group">
+        <input
+          type="text"
+          id="todo-title"
+          placeholder="What's your next task?"
+          onkeypress="handleKeyPress(event)"
+        />
+        <button class="add-btn" onclick="createTodo()">Add</button>
+      </div>
+
+      <ul id="todo-list"></ul>
+    </div>
+
+    <script>
+      const API_URL = "http://127.0.0.1:8000/todos/";
+
+      async function fetchTodos() {
+        try {
+          const response = await fetch(API_URL);
+          const todos = await response.json();
+
+          const list = document.getElementById("todo-list");
+          list.innerHTML = "";
+
+          todos.forEach((todo, index) => {
+            const li = document.createElement("li");
+            // Stagger the animation delay for a cascading effect on load
+            li.style.animationDelay = `${index * 0.05}s`;
+
+            const contentDiv = document.createElement("div");
+            contentDiv.className = `todo-content ${todo.is_completed ? "completed" : ""}`;
+            contentDiv.onclick = () =>
+              toggleComplete(todo.id, todo.is_completed);
+
+            const checkbox = document.createElement("div");
+            checkbox.className = "custom-checkbox";
+
+            const textSpan = document.createElement("span");
+            textSpan.className = "todo-text";
+            textSpan.textContent = todo.title;
+
+            contentDiv.appendChild(checkbox);
+            contentDiv.appendChild(textSpan);
+
+            const deleteBtn = document.createElement("button");
+            deleteBtn.className = "delete-btn";
+            deleteBtn.textContent = "✕"; // Clean cross icon
+            deleteBtn.onclick = (e) => {
+              e.stopPropagation(); // Prevent triggering the toggle
+              deleteTodo(todo.id);
+            };
+
+            li.appendChild(contentDiv);
+            li.appendChild(deleteBtn);
+            list.appendChild(li);
+          });
+        } catch (error) {
+          console.error("Error fetching todos:", error);
+        }
+      }
+
+      async function createTodo() {
+        const titleInput = document.getElementById("todo-title");
+        const title = titleInput.value.trim();
+
+        if (!title) return;
+
+        await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: title, description: "" }),
+        });
+
+        titleInput.value = "";
+        fetchTodos();
+      }
+
+      async function toggleComplete(id, currentStatus) {
+        await fetch(`${API_URL}${id}?is_completed=${!currentStatus}`, {
+          method: "PUT",
+        });
+        fetchTodos();
+      }
+
+      async function deleteTodo(id) {
+        await fetch(`${API_URL}${id}`, {
+          method: "DELETE",
+        });
+        fetchTodos();
+      }
+
+      function handleKeyPress(event) {
+        if (event.key === "Enter") {
+          createTodo();
+        }
+      }
+
+      fetchTodos();
+    </script>
+  </body>
+</html>
